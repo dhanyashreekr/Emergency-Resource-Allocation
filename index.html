@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ERAS — Emergency Resource Allocation System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* ─── CSS Variables ─────────────────────────────────────────────────────── */
+:root {
+  --bg:        #040810;
+  --surface:   #080f1c;
+  --card:      #0b1525;
+  --border:    #1a2d4a;
+  --accent:    #00d4ff;
+  --accent2:   #ff4b4b;
+  --accent3:   #ffb400;
+  --accent4:   #00e676;
+  --text:      #c8dff0;
+  --muted:     #4a6580;
+  --font-hd:   'Rajdhani', sans-serif;
+  --font-mono: 'Share Tech Mono', monospace;
+  --font-body: 'Inter', sans-serif;
+  --glow:      0 0 20px rgba(0,212,255,0.25);
+  --glow2:     0 0 20px rgba(255,75,75,0.25);
+}
+
+/* ─── Reset ──────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.6;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ─── Animated grid background ──────────────────────────────────────────── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(0,212,255,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,212,255,0.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ─── Header ─────────────────────────────────────────────────────────────── */
+header {
+  position: relative;
+  z-index: 10;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, #060c18 0%, transparent 100%);
+  padding: 20px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.logo-icon {
+  width: 42px; height: 42px;
+  border: 2px solid var(--accent);
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  box-shadow: var(--glow);
+  animation: pulse-border 2s ease-in-out infinite;
+}
+@keyframes pulse-border {
+  0%,100% { box-shadow: 0 0 10px rgba(0,212,255,0.3); }
+  50%      { box-shadow: 0 0 25px rgba(0,212,255,0.6); }
+}
+.logo-icon svg { width: 22px; height: 22px; }
+.logo-text { font-family: var(--font-hd); }
+.logo-text h1 { font-size: 22px; font-weight: 700; letter-spacing: 3px; color: #fff; line-height: 1; }
+.logo-text span { font-size: 10px; letter-spacing: 4px; color: var(--accent); font-weight: 500; text-transform: uppercase; font-family: var(--font-mono); }
+
+.status-bar {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.status-indicator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+.dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--accent4);
+  animation: blink 1.4s ease-in-out infinite;
+}
+.dot.red   { background: var(--accent2); animation-delay: .3s; }
+.dot.amber { background: var(--accent3); animation-delay: .6s; }
+@keyframes blink { 0%,100% { opacity:1; } 50% { opacity:.25; } }
+#clock {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--accent);
+  letter-spacing: 2px;
+}
+
+/* ─── Layout ─────────────────────────────────────────────────────────────── */
+.layout {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 340px 1fr 320px;
+  gap: 0;
+  height: calc(100vh - 85px);
+}
+
+/* ─── Panels ─────────────────────────────────────────────────────────────── */
+.panel {
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.panel:last-child { border-right: none; border-left: 1px solid var(--border); }
+.panel-title {
+  font-family: var(--font-hd);
+  font-size: 11px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: var(--accent);
+  font-weight: 600;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.panel-title::before {
+  content: '';
+  display: block;
+  width: 3px;
+  height: 14px;
+  background: var(--accent);
+  border-radius: 2px;
+}
+
+/* ─── Cards ──────────────────────────────────────────────────────────────── */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  transition: border-color .2s;
+}
+.card:hover { border-color: rgba(0,212,255,0.3); }
+
+/* ─── Form ───────────────────────────────────────────────────────────────── */
+.form-row { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+select, input[type="number"], input[type="text"], textarea {
+  background: #050d1a;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  padding: 10px 12px;
+  width: 100%;
+  transition: border-color .2s, box-shadow .2s;
+  outline: none;
+  -webkit-appearance: none;
+}
+select:focus, input:focus, textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(0,212,255,0.12);
+}
+textarea { resize: vertical; min-height: 64px; }
+.coords-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* ─── Severity slider ────────────────────────────────────────────────────── */
+.severity-row { display: flex; align-items: center; gap: 10px; }
+input[type="range"] {
+  -webkit-appearance: none;
+  flex: 1;
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+  box-shadow: 0 0 8px rgba(0,212,255,0.5);
+}
+#severityVal {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  color: var(--accent);
+  width: 20px;
+  text-align: center;
+}
+
+/* ─── Buttons ────────────────────────────────────────────────────────────── */
+.btn {
+  font-family: var(--font-hd);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  border: none;
+  border-radius: 6px;
+  padding: 12px 18px;
+  cursor: pointer;
+  transition: all .2s;
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+}
+.btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(255,255,255,0.1);
+  opacity: 0;
+  transition: opacity .15s;
+}
+.btn:hover::after { opacity: 1; }
+.btn:active { transform: scale(.98); }
+
+.btn-primary {
+  background: linear-gradient(135deg, #0099cc 0%, #00d4ff 100%);
+  color: #000;
+  box-shadow: 0 4px 15px rgba(0,212,255,0.3);
+}
+.btn-danger {
+  background: linear-gradient(135deg, #cc2200 0%, #ff4b4b 100%);
+  color: #fff;
+  box-shadow: 0 4px 15px rgba(255,75,75,0.3);
+}
+.btn-success {
+  background: linear-gradient(135deg, #009944 0%, #00e676 100%);
+  color: #000;
+  box-shadow: 0 4px 15px rgba(0,230,118,0.3);
+}
+.btn-outline {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+.btn-sm {
+  font-size: 11px;
+  padding: 7px 12px;
+  width: auto;
+}
+
+/* ─── Stats grid ─────────────────────────────────────────────────────────── */
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.stat-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+  text-align: center;
+}
+.stat-val {
+  font-family: var(--font-hd);
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1;
+  transition: color .3s;
+}
+.stat-val.red   { color: var(--accent2); }
+.stat-val.amber { color: var(--accent3); }
+.stat-val.green { color: var(--accent4); }
+.stat-lbl {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-top: 4px;
+}
+
+/* ─── Map canvas ─────────────────────────────────────────────────────────── */
+.map-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  position: relative;
+  overflow: hidden;
+}
+.map-header {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+.map-legend {
+  display: flex;
+  gap: 16px;
+}
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.legend-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+}
+canvas#mapCanvas {
+  display: block;
+  width: 100%;
+  flex: 1;
+  cursor: crosshair;
+}
+.map-click-hint {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 1px;
+  pointer-events: none;
+}
+
+/* ─── Vehicle list ───────────────────────────────────────────────────────── */
+.vehicle-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: all .2s;
+  animation: slideIn .3s ease;
+}
+@keyframes slideIn { from { opacity:0; transform:translateX(-8px); } }
+.vehicle-icon {
+  width: 36px; height: 36px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  font-size: 18px;
+}
+.vehicle-icon.amb  { background: rgba(0,230,118,0.12); border:1px solid rgba(0,230,118,0.3); }
+.vehicle-icon.fire { background: rgba(255,75,75,0.12); border:1px solid rgba(255,75,75,0.3); }
+.vehicle-icon.pol  { background: rgba(0,212,255,0.12); border:1px solid rgba(0,212,255,0.3); }
+.vehicle-icon.busy { opacity: .5; }
+
+.vehicle-info { flex: 1; min-width: 0; }
+.vehicle-name { font-family: var(--font-hd); font-size: 15px; font-weight: 600; color: #fff; }
+.vehicle-meta { font-family: var(--font-mono); font-size: 10px; color: var(--muted); }
+
+.badge {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 1px;
+  padding: 3px 8px;
+  border-radius: 20px;
+  text-transform: uppercase;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.badge-available { background: rgba(0,230,118,0.15); color: var(--accent4); border: 1px solid rgba(0,230,118,0.3); }
+.badge-dispatched { background: rgba(255,180,0,0.15); color: var(--accent3); border: 1px solid rgba(255,180,0,0.3); }
+.badge-busy { background: rgba(255,75,75,0.15); color: var(--accent2); border: 1px solid rgba(255,75,75,0.3); }
+
+/* ─── Request feed ───────────────────────────────────────────────────────── */
+.request-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--muted);
+  border-radius: 6px;
+  padding: 12px 14px;
+  animation: fadeUp .3s ease;
+}
+@keyframes fadeUp { from { opacity:0; transform:translateY(6px); } }
+.request-item.pending    { border-left-color: var(--accent3); }
+.request-item.dispatched { border-left-color: var(--accent); }
+.request-item.resolved   { border-left-color: var(--accent4); opacity: .6; }
+
+.req-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.req-type { font-family: var(--font-hd); font-size: 14px; font-weight: 700; color: #fff; }
+.req-time { font-family: var(--font-mono); font-size: 10px; color: var(--muted); }
+.req-desc { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+.req-footer { display: flex; align-items: center; justify-content: space-between; }
+.req-loc { font-family: var(--font-mono); font-size: 10px; color: var(--muted); }
+
+/* ─── Log entries ────────────────────────────────────────────────────────── */
+.log-entry {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.8;
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(26,45,74,0.5);
+  animation: fadeUp .3s ease;
+}
+.log-entry .log-accent { color: var(--accent); }
+.log-entry .log-green  { color: var(--accent4); }
+.log-entry .log-red    { color: var(--accent2); }
+.log-entry .log-amber  { color: var(--accent3); }
+
+/* ─── Toast ──────────────────────────────────────────────────────────────── */
+#toast-container {
+  position: fixed;
+  top: 100px;
+  right: 24px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.toast {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  padding: 14px 18px;
+  min-width: 260px;
+  max-width: 360px;
+  font-size: 13px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  animation: toastIn .3s ease;
+}
+.toast.error { border-left-color: var(--accent2); }
+.toast.success { border-left-color: var(--accent4); }
+@keyframes toastIn { from { opacity:0; transform: translateX(20px); } }
+.toast-title { font-family: var(--font-hd); font-size: 13px; font-weight: 700; color: #fff; margin-bottom: 3px; }
+.toast-msg { color: var(--muted); font-size: 12px; }
+
+/* ─── Scrollbar ──────────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* ─── Pulse animation for dispatched ────────────────────────────────────── */
+@keyframes ping {
+  0%   { transform: scale(1);   opacity: 1; }
+  100% { transform: scale(2.5); opacity: 0; }
+}
+</style>
+</head>
+<body>
+
+<!-- ─── Header ─────────────────────────────────────────────────────────────── -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#00d4ff" stroke-width="2" stroke-linecap="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        <path d="M12 8v4M12 16h.01" stroke-width="2.5"/>
+      </svg>
+    </div>
+    <div class="logo-text">
+      <h1>ERAS</h1>
+      <span>Emergency Resource Allocation System</span>
+    </div>
+  </div>
+  <div class="status-bar">
+    <div class="status-indicator"><div class="dot"></div>System Online</div>
+    <div class="status-indicator"><div class="dot red"></div><span id="activeCount">0</span> Active</div>
+    <div class="status-indicator"><div class="dot amber"></div><span id="queueCount">0</span> Queued</div>
+    <div id="clock">--:--:--</div>
+  </div>
+</header>
+
+<!-- ─── Main Layout ─────────────────────────────────────────────────────────── -->
+<div class="layout">
+
+  <!-- ── LEFT: Control Panel ──────────────────────────────────────────────── -->
+  <div class="panel">
+    <div class="panel-title">Dispatch Control</div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-val" id="s-total">0</div><div class="stat-lbl">Total Calls</div></div>
+      <div class="stat-box"><div class="stat-val amber" id="s-pending">0</div><div class="stat-lbl">Pending</div></div>
+      <div class="stat-box"><div class="stat-val green" id="s-avail">0</div><div class="stat-lbl">Available</div></div>
+      <div class="stat-box"><div class="stat-val red" id="s-dispatched">0</div><div class="stat-lbl">Dispatched</div></div>
+    </div>
+
+    <!-- Report Emergency Form -->
+    <div class="card">
+      <div style="font-family:var(--font-hd);font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--accent2);margin-bottom:14px;">
+        🚨 Report Emergency
+      </div>
+
+      <div class="form-row">
+        <label>Emergency Type</label>
+        <select id="emergencyType">
+          <option value="MEDICAL">🚑 Medical Emergency</option>
+          <option value="FIRE">🔥 Fire Incident</option>
+          <option value="CRIME">🚔 Crime / Security</option>
+          <option value="ACCIDENT">💥 Traffic Accident</option>
+        </select>
+      </div>
+
+      <div class="form-row">
+        <label>Description</label>
+        <textarea id="emergencyDesc" placeholder="Describe the emergency situation..."></textarea>
+      </div>
+
+      <div class="form-row">
+        <label>Location Coordinates (0–10 grid)</label>
+        <div class="coords-row">
+          <input type="number" id="locX" placeholder="X (0–10)" min="0" max="10" step="0.1" value="5">
+          <input type="number" id="locY" placeholder="Y (0–10)" min="0" max="10" step="0.1" value="5">
+        </div>
+        <div style="font-size:10px;color:var(--muted);font-family:var(--font-mono);margin-top:4px;">
+          💡 Or click on the map to set location
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label>Severity Level</label>
+        <div class="severity-row">
+          <input type="range" id="severity" min="1" max="5" value="3">
+          <div id="severityVal">3</div>
+        </div>
+      </div>
+
+      <button class="btn btn-danger" onclick="submitEmergency()">⚡ Submit Emergency</button>
+    </div>
+
+    <!-- Dispatch Actions -->
+    <div class="card">
+      <div style="font-family:var(--font-hd);font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--accent);margin-bottom:14px;">
+        📡 Dispatch Actions
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button class="btn btn-primary" onclick="dispatchNext()">▶ Dispatch Next in Queue</button>
+        <button class="btn btn-outline" onclick="refreshAll()">↻ Refresh All Data</button>
+      </div>
+    </div>
+
+    <!-- Resolve Panel -->
+    <div class="card">
+      <div style="font-family:var(--font-hd);font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--accent4);margin-bottom:14px;">
+        ✅ Resolve Request
+      </div>
+      <div style="display:flex;gap:8px;">
+        <input type="number" id="resolveId" placeholder="Request ID" min="1" style="flex:1;">
+        <button class="btn btn-success btn-sm" onclick="resolveRequest()">Resolve</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── CENTER: Map + Requests ────────────────────────────────────────────── -->
+  <div style="display:flex;flex-direction:column;overflow:hidden;">
+    <!-- Map -->
+    <div class="map-wrap" style="height:55%;">
+      <div class="map-header">
+        <span style="color:var(--accent);font-weight:700;letter-spacing:2px;">TACTICAL MAP</span>
+        <div class="map-legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#00e676;"></div><span>Ambulance</span></div>
+          <div class="legend-item"><div class="legend-dot" style="background:#ff4b4b;"></div><span>Fire Truck</span></div>
+          <div class="legend-item"><div class="legend-dot" style="background:#00d4ff;"></div><span>Police</span></div>
+          <div class="legend-item"><div class="legend-dot" style="background:#ffb400;border-radius:0;transform:rotate(45deg);"></div><span>Emergency</span></div>
+        </div>
+      </div>
+      <canvas id="mapCanvas"></canvas>
+      <div class="map-click-hint">CLICK ON MAP TO SET EMERGENCY LOCATION</div>
+    </div>
+
+    <!-- Requests Feed -->
+    <div style="flex:1;overflow-y:auto;border-top:1px solid var(--border);padding:16px;display:flex;flex-direction:column;gap:12px;">
+      <div class="panel-title" style="border-bottom:none;padding-bottom:0;">Emergency Log</div>
+      <div id="requestFeed" style="display:flex;flex-direction:column;gap:8px;">
+        <div style="font-family:var(--font-mono);font-size:11px;color:var(--muted);text-align:center;padding:20px;">
+          No emergency requests yet. Submit one to begin.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── RIGHT: Vehicles + Dispatch Log ──────────────────────────────────── -->
+  <div class="panel">
+    <div class="panel-title">Fleet Status</div>
+    <div id="vehicleList" style="display:flex;flex-direction:column;gap:8px;">
+      <div style="font-family:var(--font-mono);font-size:11px;color:var(--muted);text-align:center;padding:16px;">
+        Loading fleet...
+      </div>
+    </div>
+
+    <div class="panel-title" style="margin-top:8px;">Dispatch Log</div>
+    <div id="dispatchLog" style="display:flex;flex-direction:column;gap:0;">
+      <div style="font-family:var(--font-mono);font-size:11px;color:var(--muted);padding:8px 0;">
+        No dispatches yet.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── Toast Container ────────────────────────────────────────────────────── -->
+<div id="toast-container"></div>
+
+<script>
+// ─── CONFIG ──────────────────────────────────────────────────────────────────
+const API = 'http://localhost:8080/api';
+let clickedLoc = null;
+let allVehicles = [];
+let allRequests = [];
+
+// ─── Clock ────────────────────────────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toTimeString().slice(0,8);
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ─── Severity slider ──────────────────────────────────────────────────────────
+document.getElementById('severity').addEventListener('input', function() {
+  document.getElementById('severityVal').textContent = this.value;
+});
+
+// ─── Toast ────────────────────────────────────────────────────────────────────
+function toast(title, msg, type = '') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<div class="toast-title">${title}</div><div class="toast-msg">${msg}</div>`;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+
+// ─── API helpers ──────────────────────────────────────────────────────────────
+async function get(path) {
+  const r = await fetch(API + path);
+  return r.json();
+}
+async function post(path, body) {
+  const r = await fetch(API + path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  return r.json();
+}
+
+// ─── Submit Emergency ─────────────────────────────────────────────────────────
+async function submitEmergency() {
+  const type = document.getElementById('emergencyType').value;
+  const desc = document.getElementById('emergencyDesc').value || 'No description provided';
+  const x    = parseFloat(document.getElementById('locX').value) || 5;
+  const y    = parseFloat(document.getElementById('locY').value) || 5;
+  const sev  = parseInt(document.getElementById('severity').value);
+
+  try {
+    const r = await post('/request', { type, description: desc, x, y, severity: sev });
+    if (r.success) {
+      toast('🚨 Emergency Reported', `Request #${r.requestId} submitted.`, 'error');
+      document.getElementById('emergencyDesc').value = '';
+      refreshAll();
+    } else {
+      toast('Error', r.error || 'Failed to submit.', 'error');
+    }
+  } catch(e) {
+    toast('Connection Error', 'Cannot reach backend server. Is it running?', 'error');
+  }
+}
+
+// ─── Dispatch Next ────────────────────────────────────────────────────────────
+async function dispatchNext() {
+  try {
+    const r = await post('/dispatch', {});
+    if (r.success) {
+      toast('📡 Dispatched!', `${r.vehicle?.name} → ETA ${r.eta?.toFixed(1)} min`, 'success');
+    } else {
+      toast('Dispatch', r.message || 'Nothing to dispatch.', '');
+    }
+    refreshAll();
+  } catch(e) {
+    toast('Connection Error', 'Cannot reach backend server.', 'error');
+  }
+}
+
+// ─── Resolve Request ──────────────────────────────────────────────────────────
+async function resolveRequest() {
+  const id = parseInt(document.getElementById('resolveId').value);
+  if (!id) { toast('Error', 'Enter a valid request ID.', 'error'); return; }
+  try {
+    const r = await post('/resolve', { requestId: id });
+    toast(r.success ? '✅ Resolved' : '⚠ Warning', r.message, r.success ? 'success' : '');
+    refreshAll();
+  } catch(e) {
+    toast('Connection Error', 'Cannot reach backend server.', 'error');
+  }
+}
+
+// ─── Resolve button from feed ─────────────────────────────────────────────────
+async function resolveFromFeed(id) {
+  try {
+    const r = await post('/resolve', { requestId: id });
+    toast(r.success ? '✅ Resolved' : '⚠ Warning', r.message, r.success ? 'success' : '');
+    refreshAll();
+  } catch(e) {
+    toast('Connection Error', 'Cannot reach backend server.', 'error');
+  }
+}
+
+// ─── Refresh All ──────────────────────────────────────────────────────────────
+async function refreshAll() {
+  try {
+    const [vehicles, requests, stats, log] = await Promise.all([
+      get('/vehicles'), get('/requests'), get('/stats'), get('/log')
+    ]);
+    allVehicles = vehicles;
+    allRequests = requests;
+    renderVehicles(vehicles);
+    renderRequests(requests);
+    renderStats(stats);
+    renderLog(log);
+    drawMap(vehicles, requests);
+  } catch(e) {
+    // silently fail on auto-refresh if server not up
+  }
+}
+
+// ─── Render Vehicles ──────────────────────────────────────────────────────────
+function vehicleEmoji(type) {
+  if (type === 'Ambulance')  return '🚑';
+  if (type === 'Fire Truck') return '🚒';
+  if (type === 'Police Car') return '🚔';
+  return '🚗';
+}
+function vehicleIconClass(type) {
+  if (type === 'Ambulance')  return 'amb';
+  if (type === 'Fire Truck') return 'fire';
+  return 'pol';
+}
+function badgeClass(status) {
+  if (status === 'Available')  return 'badge-available';
+  if (status === 'Dispatched') return 'badge-dispatched';
+  return 'badge-busy';
+}
+
+function renderVehicles(vehicles) {
+  const el = document.getElementById('vehicleList');
+  el.innerHTML = vehicles.map(v => `
+    <div class="vehicle-item">
+      <div class="vehicle-icon ${vehicleIconClass(v.type)} ${v.status !== 'Available' ? 'busy' : ''}">
+        ${vehicleEmoji(v.type)}
+      </div>
+      <div class="vehicle-info">
+        <div class="vehicle-name">${v.name}</div>
+        <div class="vehicle-meta">${v.type} · (${v.location.x.toFixed(1)}, ${v.location.y.toFixed(1)}) · ${v.speed}km/h</div>
+        ${v.status !== 'Available' && v.assignedTo > 0 ? `<div class="vehicle-meta" style="color:var(--accent3)">→ Req #${v.assignedTo}</div>` : ''}
+      </div>
+      <div class="badge ${badgeClass(v.status)}">${v.status}</div>
+    </div>
+  `).join('');
+}
+
+// ─── Render Requests ──────────────────────────────────────────────────────────
+function emergencyIcon(type) {
+  if (type === 'Medical')  return '🚑';
+  if (type === 'Fire')     return '🔥';
+  if (type === 'Crime')    return '🔫';
+  if (type === 'Accident') return '💥';
+  return '⚠';
+}
+
+function renderRequests(requests) {
+  const el = document.getElementById('requestFeed');
+  if (!requests.length) {
+    el.innerHTML = `<div style="font-family:var(--font-mono);font-size:11px;color:var(--muted);text-align:center;padding:20px;">No emergency requests yet.</div>`;
+    return;
+  }
+  el.innerHTML = [...requests].reverse().map(r => `
+    <div class="request-item ${r.status.toLowerCase()}">
+      <div class="req-header">
+        <div class="req-type">${emergencyIcon(r.type)} ${r.type} <span style="font-size:11px;color:var(--muted)">#${r.id}</span></div>
+        <div class="req-time">${r.timestamp}</div>
+      </div>
+      <div class="req-desc">${r.description}</div>
+      <div class="req-footer">
+        <div class="req-loc">📍 (${r.location.x.toFixed(1)}, ${r.location.y.toFixed(1)}) · Sev ${r.severity}/5</div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <div class="badge ${badgeClass(r.status)}">${r.status}</div>
+          ${r.status === 'Dispatched' ? `<button class="btn btn-success btn-sm" onclick="resolveFromFeed(${r.id})">Resolve</button>` : ''}
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ─── Render Stats ─────────────────────────────────────────────────────────────
+function renderStats(s) {
+  document.getElementById('s-total').textContent     = s.totalRequests;
+  document.getElementById('s-pending').textContent   = s.pendingRequests;
+  document.getElementById('s-avail').textContent     = s.availableVehicles;
+  document.getElementById('s-dispatched').textContent = s.dispatchedRequests;
+  document.getElementById('activeCount').textContent  = s.dispatchedRequests;
+  document.getElementById('queueCount').textContent   = s.queueSize;
+}
+
+// ─── Render Dispatch Log ──────────────────────────────────────────────────────
+function renderLog(log) {
+  const el = document.getElementById('dispatchLog');
+  if (!log.length) {
+    el.innerHTML = `<div class="log-entry">No dispatches yet.</div>`;
+    return;
+  }
+  el.innerHTML = [...log].reverse().map(l => `
+    <div class="log-entry">
+      <span class="log-accent">[REQ #${l.requestId}]</span>
+      <span class="log-green"> ${l.vehicleName}</span>
+      → <span class="log-amber">${l.type}</span>
+      @ (${l.location.x.toFixed(1)},${l.location.y.toFixed(1)})
+      <span style="color:var(--muted)"> dist=${l.distance.toFixed(2)} ETA=${l.eta.toFixed(1)}min</span>
+    </div>
+  `).join('');
+}
+
+// ─── Canvas Map ───────────────────────────────────────────────────────────────
+const canvas = document.getElementById('mapCanvas');
+const ctx = canvas.getContext('2d');
+
+function resizeCanvas() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width  = rect.width;
+  canvas.height = rect.height - 48; // minus header
+  drawMap(allVehicles, allRequests);
+}
+window.addEventListener('resize', resizeCanvas);
+
+function toCanvas(x, y) {
+  const pad = 40;
+  const w = canvas.width  - pad * 2;
+  const h = canvas.height - pad * 2;
+  return { cx: pad + (x / 10) * w, cy: pad + ((10 - y) / 10) * h };
+}
+
+function fromCanvas(cx, cy) {
+  const pad = 40;
+  const w = canvas.width  - pad * 2;
+  const h = canvas.height - pad * 2;
+  const x = ((cx - pad) / w) * 10;
+  const y = 10 - ((cy - pad) / h) * 10;
+  return {
+    x: Math.max(0, Math.min(10, parseFloat(x.toFixed(1)))),
+    y: Math.max(0, Math.min(10, parseFloat(y.toFixed(1))))
+  };
+}
+
+function drawMap(vehicles = [], requests = []) {
+  if (!canvas.width) return;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Background
+  ctx.fillStyle = '#050d1a';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Grid
+  ctx.strokeStyle = 'rgba(26,45,74,0.6)';
+  ctx.lineWidth = 1;
+  const pad = 40;
+  for (let i = 0; i <= 10; i++) {
+    const { cx } = toCanvas(i, 0);
+    const { cy } = toCanvas(0, i);
+    ctx.beginPath(); ctx.moveTo(cx, pad); ctx.lineTo(cx, canvas.height - pad); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(pad, cy); ctx.lineTo(canvas.width - pad, cy); ctx.stroke();
+  }
+
+  // Axis labels
+  ctx.fillStyle = 'rgba(74,101,128,0.8)';
+  ctx.font = '10px "Share Tech Mono"';
+  ctx.textAlign = 'center';
+  for (let i = 0; i <= 10; i += 2) {
+    const { cx } = toCanvas(i, 0);
+    ctx.fillText(i, cx, canvas.height - pad + 16);
+    const { cy } = toCanvas(0, i);
+    ctx.textAlign = 'right';
+    ctx.fillText(i, pad - 6, cy + 4);
+    ctx.textAlign = 'center';
+  }
+
+  // Requests
+  requests.forEach(r => {
+    if (r.status === 'Resolved') return;
+    const { cx, cy } = toCanvas(r.location.x, r.location.y);
+    const col = r.status === 'Dispatched' ? '#00d4ff' : '#ffb400';
+    // Ping ring
+    ctx.beginPath();
+    ctx.arc(cx, cy, 16, 0, Math.PI * 2);
+    ctx.strokeStyle = col + '44';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    // Diamond
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = col;
+    ctx.shadowColor = col;
+    ctx.shadowBlur = 12;
+    ctx.fillRect(-7, -7, 14, 14);
+    ctx.restore();
+    // Label
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 11px "Share Tech Mono"';
+    ctx.textAlign = 'center';
+    ctx.fillText(`#${r.id}`, cx, cy - 16);
+  });
+
+  // Vehicles
+  vehicles.forEach(v => {
+    const { cx, cy } = toCanvas(v.location.x, v.location.y);
+    let col;
+    if (v.type === 'Ambulance')  col = '#00e676';
+    else if (v.type === 'Fire Truck') col = '#ff4b4b';
+    else col = '#00d4ff';
+
+    if (v.status !== 'Available') col = col + '88';
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, 10, 0, Math.PI * 2);
+    ctx.fillStyle = col;
+    ctx.shadowColor = col;
+    ctx.shadowBlur = v.status === 'Available' ? 14 : 4;
+    ctx.fill();
+
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#000';
+    ctx.font = '12px sans-serif';
+    ctx.textAlign = 'center';
+    const em = v.type === 'Ambulance' ? '🚑' : v.type === 'Fire Truck' ? '🚒' : '🚔';
+    ctx.fillText(em, cx, cy + 4);
+
+    ctx.fillStyle = '#c8dff0';
+    ctx.font = '9px "Share Tech Mono"';
+    ctx.fillText(v.name.split('-')[1] ? v.name : v.name, cx, cy + 20);
+  });
+
+  // Dispatch lines
+  requests.forEach(r => {
+    if (r.status !== 'Dispatched') return;
+    const v = vehicles.find(v => v.id === r.assignedVehicleId);
+    if (!v) return;
+    const { cx: rx, cy: ry } = toCanvas(r.location.x, r.location.y);
+    const { cx: vx, cy: vy } = toCanvas(v.location.x, v.location.y);
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = 'rgba(0,212,255,0.4)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(vx, vy);
+    ctx.lineTo(rx, ry);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  });
+
+  // Clicked location
+  if (clickedLoc) {
+    const { cx, cy } = toCanvas(clickedLoc.x, clickedLoc.y);
+    ctx.beginPath();
+    ctx.arc(cx, cy, 14, 0, Math.PI * 2);
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.15)';
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = '14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('📍', cx, cy + 5);
+  }
+}
+
+canvas.addEventListener('click', function(e) {
+  const rect = canvas.getBoundingClientRect();
+  const px = e.clientX - rect.left;
+  const py = e.clientY - rect.top;
+  const { x, y } = fromCanvas(px, py);
+  clickedLoc = { x, y };
+  document.getElementById('locX').value = x;
+  document.getElementById('locY').value = y;
+  drawMap(allVehicles, allRequests);
+});
+
+// ─── Auto-refresh ─────────────────────────────────────────────────────────────
+setTimeout(resizeCanvas, 100);
+refreshAll();
+setInterval(refreshAll, 3000);
+</script>
+</body>
+</html>
